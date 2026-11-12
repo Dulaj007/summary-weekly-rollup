@@ -6,6 +6,7 @@ Usage:
     python main.py --process <process_key> --date 2026-11-10
     python main.py --process <process_key> --start 2026-11-09 --end 2026-11-16
 """
+
 import argparse
 import json
 import sys
@@ -13,10 +14,10 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 
 sys.path.insert(0, "src")
-from outlook_client import connect, get_folder, get_items_in_range  # noqa: E402
-from matcher import is_process_email  # noqa: E402
-from extractor import extract_fields  # noqa: E402
-from report import build_report  # noqa: E402
+from extractor import extract_fields
+from matcher import is_process_email
+from outlook_client import connect, get_folder, get_items_in_range
+from report import build_report
 
 
 def week_bounds(any_date: datetime):
@@ -27,7 +28,7 @@ def week_bounds(any_date: datetime):
 
 
 def load_config(path):
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -59,7 +60,7 @@ def main():
     items = get_items_in_range(folder, start, end)
 
     field_names = [f["name"] for f in proc_cfg["fields"]]
-    per_day = defaultdict(lambda: {"email_count": 0, **{n: 0 for n in field_names}})
+    per_day = defaultdict(lambda: {"email_count": 0, **dict.fromkeys(field_names, 0)})
 
     for item in items:
         if not is_process_email(item, proc_cfg):
@@ -71,13 +72,13 @@ def main():
             if values.get(name) is not None:
                 per_day[day][name] += values[name]
 
-    daily_rows = [
-        {"date": day, **data} for day, data in sorted(per_day.items())
-    ]
+    daily_rows = [{"date": day, **data} for day, data in sorted(per_day.items())]
 
     if not daily_rows:
-        print(f"No matching emails found for '{args.process}' between "
-              f"{start.date()} and {(end - timedelta(days=1)).date()}.")
+        print(
+            f"No matching emails found for '{args.process}' between "
+            f"{start.date()} and {(end - timedelta(days=1)).date()}."
+        )
         return
 
     output_path = args.output or f"{args.process}_{start.date()}_to_{(end - timedelta(days=1)).date()}.xlsx"

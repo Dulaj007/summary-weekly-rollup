@@ -15,7 +15,4 @@ def is_process_email(mail_item, process_config: dict) -> bool:
         return False
 
     sender_contains = process_config.get("sender_contains")
-    if sender_contains and sender_contains.lower() not in sender:
-        return False
-
-    return True
+    return not (sender_contains and sender_contains.lower() not in sender)
