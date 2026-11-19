@@ -22,7 +22,7 @@ def _day(text: str) -> date:
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="main.py",
-        description="Adds up the numbers of daily summary emails.",
+        description="Adds up the numbers of daily summary emails. Without options it opens the page in your browser.",
     )
     what = parser.add_argument_group("write a report")
     what.add_argument("--process", nargs="+", metavar="KEY", help="one or more processes from the configuration")
@@ -37,6 +37,9 @@ def make_parser() -> argparse.ArgumentParser:
     where.add_argument("--source", metavar="FOLDER", help="a folder with saved .eml files instead of Outlook")
     where.add_argument("--demo", action="store_true", help="invented emails, to try everything")
     where.add_argument("--config", type=Path, default=config.DEFAULT, metavar="FILE", help="other configuration file")
+    page = parser.add_argument_group("the page")
+    page.add_argument("--port", type=int, default=8021)
+    page.add_argument("--no-browser", action="store_true", help="only start it, do not open the browser")
     return parser
 
 
@@ -83,8 +86,9 @@ def run(args) -> int:
     if not args.process and not args.all:
         if args.output or args.date or args.start or args.end or args.last_week:
             raise config.ConfigError("Say which report you want: --all, or --process with a name.")
-        make_parser().print_help()
-        return 0
+        from .server import serve
+
+        return serve(open_source, processes, None if args.demo else args.config, args.port, not args.no_browser)
 
     if not processes:
         raise config.ConfigError("There are no processes yet. Start `python main.py` and choose an email.")

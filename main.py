@@ -1,4 +1,4 @@
-"""Starts the weekly rollup. `python main.py --help` shows all options."""
+"""Starts the weekly rollup. `python main.py` opens the page, `python main.py --help` shows the rest."""
 
 from rollup.cli import main
 
