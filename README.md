@@ -1,69 +1,116 @@
-# summeryCollectBot
+# Weekly Rollup
 
-Collects a process's daily summary emails from Outlook for a given week and
-builds an Excel report with one row per day plus a week-total row.
+Your robots send a summary email every day. This program reads the numbers in them, adds up the week and writes an Excel report. It also tells you when an email did not come.
 
-## Setup
+![The week: a slot for every day with its emails, and the totals on the paper of an adding machine](docs/week.webp)
 
-1. Outlook desktop must be open and signed in.
-2. `pip install -r requirements.txt`
-3. Edit `config/processes.json` — add one entry per bot/process:
+It runs on your own computer, reads Outlook or a folder with saved emails, and sends nothing anywhere.
 
-```json
-"example_process_label": {
-  "display_name": "Example Process (Label Mode)",
-  "folder": "Inbox",
-  "match_text": "replace with text unique to this process's email body",
-  "subject_contains": null,
-  "sender_contains": null,
-  "fields": [
-    { "name": "Total", "label": "Total", "occurrence": "first" },
-    { "name": "Business Exceptions", "label": "Business Exception", "occurrence": "first" },
-    { "name": "System Exceptions", "label": "System Exception", "occurrence": "first" }
-  ]
-}
+## Try it without Outlook
+
+You need Python 3.11 or newer.
+
+```bash
+pip install -r requirements.txt
+python main.py --demo
 ```
 
-- `match_text`: a snippet that only appears in this process's emails (case-insensitive, checked against the email body). This is how the bot tells processes apart.
-- `subject_contains` / `sender_contains`: optional extra filters if `match_text` alone isn't unique enough.
-- `folder`: `"Inbox"`, a subfolder like `"Inbox/Reports"`, or a shared mailbox like `"sharedbox@company.com/Inbox"`.
-- `fields`: the numbers to pull out of the email. Two modes:
-  - **`"label"` (default)** — for "Total: 42" style text, where the label sits right next to its number. Set `label` to the text to search for. `occurrence` controls which match to use if the label appears more than once: `first` (default), `last`, or `sum`.
-  - **`"table_column"`** — for a table with a header row and one row per item (e.g. Clinic, Total, Success, Bus Exception, Sys Exception listing 7 clinics). Set `column_header` to the header text, and `aggregate` to either:
-    - `"total_row"` — read the value from the email's own grand-total row (the row whose first cell contains `total_row_keyword`, default `"total"`)
-    - `"sum_rows"` — ignore any total row in the email and sum the per-item rows ourselves
+Your browser opens a page with the invented emails of three robots. Two are already set up, the third one, Stock Check, is waiting for you.
 
-  Example (clinic table, reading the email's own total row):
-  ```json
-  { "name": "Total", "mode": "table_column", "column_header": "Total", "aggregate": "total_row", "total_row_keyword": "total" }
-  ```
+## Use it with your emails
 
-## Running
+Open the classic Outlook app, sign in, and run:
 
-```
-python main.py --process example_process_label
+```bash
+python main.py
 ```
 
-Defaults to the current Mon–Sun week. Options:
+**Add a process:** choose one of its emails, then click on the numbers that you want to add up. The program finds out how to read them again tomorrow, and shows at once what the last emails would give.
 
+![An open email with three marked numbers, next to the list of fields](docs/add.webp)
+
+**Check a number:** click on an envelope. The numbers that were used are marked.
+
+![An email with a table, the totals are marked](docs/email.webp)
+
+**Save as Excel:** one sheet for every process with the days, the total and a chart, and one sheet that lists every number with the email it comes from.
+
+No Outlook? Save the emails as `.eml` files and use `python main.py --source path/to/folder`. This also works on macOS and Linux.
+
+## Without the page
+
+```bash
+python main.py --all --last-week
+python main.py --process claim_scrub invoice_matcher --date 2026-11-10
 ```
-python main.py --process example_process_label --date 2026-11-10        # week containing this date
-python main.py --process example_process_label --start 2026-11-09 --end 2026-11-16   # explicit range
-python main.py --process example_process_label --output reports\weekly_report.xlsx
+
+```text
+Claim Scrub
+            Emails  Total  Success  Business Exceptions  System Exceptions
+--------------------------------------------------------------------------
+Mon 14 Dec       1    281      269                    4                  8
+Tue 15 Dec       1    345      335                    9                  1
+Wed 16 Dec       1    289      285                    2                  2
+Thu 17 Dec       -      -        -                    -                  -
+Fri 18 Dec       1    326      319                    6                  1
+Sat 19 Dec       1    322      314                    8                  0
+Sun 20 Dec       -      -        -                    -                  -
+--------------------------------------------------------------------------
+Total            5  1,563    1,522                   29                 12
+! Thu 2026-12-17: no email
+
+Report: C:\weekly-rollup\reports\claim_scrub_2026-12-14_to_2026-12-20.xlsx
 ```
 
-Output: an `.xlsx` with columns `Date, Email Count, <your fields...>` and a
-bold `Week Total` row at the bottom.
+| Option | What it does |
+|---|---|
+| `--process KEY ...` | One or more processes |
+| `--all` | All processes in one file |
+| `--last-week` | The week before this one |
+| `--date 2026-11-10` or `--date 2026-W46` | The week with this day |
+| `--start 2026-11-09 --end 2026-11-16` | Any days, `--end` is the day after the last one |
+| `--output FILE` | Where to save the report, otherwise in `reports` |
+| `--source FOLDER` | Saved `.eml` files instead of Outlook |
+| `--config FILE` | Another configuration |
 
-## Adding a new bot/process
+**Every Monday by itself:** in the Windows Task Scheduler, create a task that starts `python` with the arguments `C:\weekly-rollup\main.py --all --last-week`. Choose "Run only when user is logged on", because Outlook has to be open.
 
-Add a new key under `"processes"` in `config/processes.json` with its own
-`match_text` and `fields`. No code changes needed as long as the numbers sit
-next to their label text in an HTML table or as plain text (e.g. `Total: 42`).
+## Numbers you can trust
 
-**Fastest way:** open [AI_CONFIG_PROMPT.txt](AI_CONFIG_PROMPT.txt), copy its
-whole contents, paste it into an AI chat, then paste one sample email from
-the new bot right after it. The AI will reply with a ready-to-paste JSON
-block to drop into `config/processes.json` — or, if the email's format isn't
-one of the two supported shapes (label-value pairs, or a header+rows table),
-it will reply `UNSUPPORTED_FORMAT: <reason>` instead of guessing.
+- A number that is not in the email is shown as missing, and never as 0.
+- A day without an email is marked. You can say on which days an email is normal.
+- Dates, times and codes like `Q4` are not mistaken for numbers, and "Subtotal" is not "Total".
+- Tables inside of tables, which many emails use for their layout, are not counted twice.
+- If the same summary comes twice a day, you choose: add both, or only use the last one.
+
+## The configuration
+
+The page writes [config/processes.json](config/processes.json). You can also edit it yourself, all options are explained in [docs/configuration.md](docs/configuration.md).
+
+## How it is built
+
+```text
+main.py              Starts the program
+rollup/
+  cli.py             Command line
+  server.py          The page, only for this computer
+  web/               HTML, CSS and JavaScript of the page
+  sources.py         Outlook, or a folder with saved emails
+  content.py         Turns an email into tables and lines of text
+  extract.py         Finds the numbers in them
+  numbers.py         What counts as a number
+  collect.py         Adds up days and weeks
+  excel.py           Writes the report
+  demo.py            Invented emails
+tests/               Emails in all shapes, the report, an imitation of Outlook
+```
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+ruff check .
+```
+
+Every pull request runs these checks on Windows and Linux.
+
+The font [B612](https://github.com/polarsys/b612) is included under the [SIL Open Font License](rollup/web/fonts/LICENSE.txt).
