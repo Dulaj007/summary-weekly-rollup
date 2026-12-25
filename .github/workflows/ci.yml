@@ -32,6 +32,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - run: python main.py --demo --all --last-week
 
   done:
     if: always()
