@@ -1,0 +1,18 @@
+[project]
+name = "summary-weekly-rollup"
+version = "2.0.0"
+description = "Adds up the numbers of daily summary emails and writes a weekly Excel report"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

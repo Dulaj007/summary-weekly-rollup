@@ -15,7 +15,9 @@ Two field modes, chosen via each field's "mode" in config:
 Falls back to a plain-text regex search when no HTML table match is found
 (label mode only).
 """
+
 import re
+
 from bs4 import BeautifulSoup
 
 NUMBER_RE = re.compile(r"-?\d[\d,]*\.?\d*")
@@ -54,7 +56,7 @@ def _matches_from_table(tables, label):
                     if num_in_cell is not None and cell.lower().strip() != label_lower:
                         matches.append(num_in_cell)
                         continue
-                    for next_cell in cells[i + 1:]:
+                    for next_cell in cells[i + 1 :]:
                         num = _first_number(next_cell)
                         if num is not None:
                             matches.append(num)

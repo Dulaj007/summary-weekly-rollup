@@ -1,4 +1,5 @@
 """Thin wrapper around the running Outlook desktop app via COM."""
+
 import win32com.client
 
 OL_FOLDER_INBOX = 6
@@ -36,8 +37,5 @@ def get_items_in_range(folder, start_dt, end_dt):
     items = folder.Items
     items.Sort("[ReceivedTime]")
     fmt = "%m/%d/%Y %I:%M %p"
-    restriction = (
-        f"[ReceivedTime] >= '{start_dt.strftime(fmt)}' "
-        f"AND [ReceivedTime] < '{end_dt.strftime(fmt)}'"
-    )
+    restriction = f"[ReceivedTime] >= '{start_dt.strftime(fmt)}' AND [ReceivedTime] < '{end_dt.strftime(fmt)}'"
     return list(items.Restrict(restriction))
